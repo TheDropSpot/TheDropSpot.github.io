@@ -1,0 +1,212 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Mock Flipkart-style Checkout</title>
+<style>
+  body { font-family: Arial, sans-serif; max-width: 600px; margin: 30px auto; padding: 0 15px; }
+  h1, h2 { text-align: center; }
+  .product { margin-bottom: 10px; }
+  button { padding: 8px 15px; background: #2874f0; color: white; border: none; border-radius: 3px; cursor: pointer; }
+  button:hover { background: #0b52d4; }
+  #cart, #checkout, #payment-instructions { margin-top: 20px; }
+  select, input[type=text], textarea { width: 100%; padding: 8px; margin-top: 6px; box-sizing: border-box; border-radius: 4px; border: 1px solid #ccc; }
+  label { margin-top: 12px; display: block; }
+  .hidden { display: none; }
+  .payment-method {
+    margin-top: 15px;
+    padding: 10px;
+    border: 1px solid #ddd;
+    border-radius: 6px;
+  }
+  .upi-qr {
+    max-width: 160px;
+    margin-top: 10px;
+    display: block;
+  }
+  .confirm-btn {
+    margin-top: 20px;
+    background: #28a745;
+    width: 100%;
+  }
+</style>
+</head>
+<body>
+
+<h1>Simple Store - Checkout Demo</h1>
+
+<div id="products">
+  <div class="product"><b>Product 1</b> - ₹500 <button onclick="addToCart('Product 1',500)">Add to Cart</button></div>
+  <div class="product"><b>Product 2</b> - ₹750 <button onclick="addToCart('Product 2',750)">Add to Cart</button></div>
+  <div class="product"><b>Product 3</b> - ₹299 <button onclick="addToCart('Product 3',299)">Add to Cart</button></div>
+</div>
+
+<div id="cart">
+  <h2>Your Cart</h2>
+  <div id="cart-items">Cart is empty.</div>
+  <div id="cart-total"></div>
+  <button onclick="proceedToCheckout()" id="checkout-btn" style="display:none;">Proceed to Checkout</button>
+</div>
+
+<div id="checkout" class="hidden">
+  <h2>Checkout</h2>
+  <form id="checkout-form" onsubmit="submitCheckout(event)">
+    <label>Name</label>
+    <input type="text" id="name" required />
+
+    <label>Address</label>
+    <textarea id="address" rows="3" required></textarea>
+
+    <label>Phone</label>
+    <input type="text" id="phone" required />
+
+    <label>Select Payment Method</label>
+    <select id="payment-method" required onchange="showPaymentInstructions()">
+      <option value="">-- Select --</option>
+      <option value="googlepay">Google Pay</option>
+      <option value="phonepe">PhonePe</option>
+      <option value="paytm">Paytm</option>
+      <option value="banktransfer">Direct Bank Transfer</option>
+    </select>
+
+    <div id="payment-instructions" class="payment-method hidden"></div>
+
+    <button type="submit" class="confirm-btn">Confirm Order</button>
+  </form>
+</div>
+
+<script>
+  let cart = [];
+
+  function addToCart(name, price) {
+    cart.push({name, price});
+    updateCart();
+  }
+
+  function updateCart() {
+    const cartItems = document.getElementById('cart-items');
+    const cartTotal = document.getElementById('cart-total');
+    const checkoutBtn = document.getElementById('checkout-btn');
+
+    if(cart.length === 0) {
+      cartItems.textContent = "Cart is empty.";
+      cartTotal.textContent = "";
+      checkoutBtn.style.display = "none";
+      return;
+    }
+
+    cartItems.innerHTML = "";
+    let total = 0;
+    cart.forEach((item, idx) => {
+      total += item.price;
+      const div = document.createElement('div');
+      div.textContent = `${item.name} - ₹${item.price} `;
+      const rmBtn = document.createElement('button');
+      rmBtn.textContent = "Remove";
+      rmBtn.style.marginLeft = "10px";
+      rmBtn.style.backgroundColor = "#dc3545";
+      rmBtn.style.color = "white";
+      rmBtn.onclick = () => {
+        cart.splice(idx, 1);
+        updateCart();
+      };
+      div.appendChild(rmBtn);
+      cartItems.appendChild(div);
+    });
+    cartTotal.textContent = `Total: ₹${total}`;
+    checkoutBtn.style.display = "inline-block";
+  }
+
+  function proceedToCheckout() {
+    document.getElementById('products').style.display = 'none';
+    document.getElementById('cart').style.display = 'none';
+    document.getElementById('checkout').classList.remove('hidden');
+  }
+
+  function showPaymentInstructions() {
+    const method = document.getElementById('payment-method').value;
+    const instructionsDiv = document.getElementById('payment-instructions');
+    let html = "";
+
+    if(!method) {
+      instructionsDiv.classList.add('hidden');
+      instructionsDiv.innerHTML = "";
+      return;
+    }
+
+    const upiId = "yourupiid@okaxis"; // replace this with your UPI ID
+    const qrGooglePay = "https://upload.wikimedia.org/wikipedia/commons/5/5b/Google_Pay_Logo.svg";
+    const qrPhonePe = "https://upload.wikimedia.org/wikipedia/commons/6/6b/PhonePe_Logo.svg";
+    const qrPaytm = "https://upload.wikimedia.org/wikipedia/commons/8/81/Paytm_logo.svg";
+    // (Replace these with your actual QR codes if you have images)
+
+    switch(method) {
+      case "googlepay":
+        html = `<b>Google Pay Payment</b><br>
+          Pay ₹<span id="total-amount"></span> to UPI ID: <b style="color:green;">${upiId}</b><br>
+          <img src="${qrGooglePay}" alt="Google Pay Logo" class="upi-qr" /><br>
+          Scan or pay using Google Pay app.`;
+        break;
+      case "phonepe":
+        html = `<b>PhonePe Payment</b><br>
+          Pay ₹<span id="total-amount"></span> to UPI ID: <b style="color:green;">${upiId}</b><br>
+          <img src="${qrPhonePe}" alt="PhonePe Logo" class="upi-qr" /><br>
+          Scan or pay using PhonePe app.`;
+        break;
+      case "paytm":
+        html = `<b>Paytm Payment</b><br>
+          Pay ₹<span id="total-amount"></span> to UPI ID: <b style="color:green;">${upiId}</b><br>
+          <img src="${qrPaytm}" alt="Paytm Logo" class="upi-qr" /><br>
+          Scan or pay using Paytm app.`;
+        break;
+      case "banktransfer":
+        html = `<b>Direct Bank Transfer</b><br>
+          Please transfer ₹<span id="total-amount"></span> to the following account:<br>
+          <b>Account Name:</b> Your Name<br>
+          <b>Account Number:</b> 1234567890<br>
+          <b>IFSC Code:</b> ABCD0123456<br>
+          After transfer, enter transaction reference below.`;
+        break;
+    }
+
+    instructionsDiv.innerHTML = html;
+    instructionsDiv.classList.remove('hidden');
+
+    // Update all span#total-amount inside instructionsDiv
+    instructionsDiv.querySelectorAll('#total-amount').forEach(span => {
+      const total = cart.reduce((sum, i) => sum + i.price, 0);
+      span.textContent = total;
+    });
+  }
+
+  function submitCheckout(event) {
+    event.preventDefault();
+    const name = document.getElementById('name').value.trim();
+    const address = document.getElementById('address').value.trim();
+    const phone = document.getElementById('phone').value.trim();
+    const paymentMethod = document.getElementById('payment-method').value;
+
+    if(!name || !address || !phone || !paymentMethod) {
+      alert("Please fill all required fields and select a payment method.");
+      return;
+    }
+
+    // In real app, verify payment here
+
+    alert(`Thank you, ${name}! Your order has been placed.\nWe will verify your payment and contact you soon.`);
+
+    // Reset everything
+    cart = [];
+    document.getElementById('checkout-form').reset();
+    document.getElementById('checkout').classList.add('hidden');
+    document.getElementById('products').style.display = 'block';
+    document.getElementById('cart').style.display = 'block';
+    updateCart();
+  }
+
+  updateCart();
+</script>
+
+</body>
+</html>
